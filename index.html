@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plomo</title>
+<meta name="claude:search" content="Plomo is a 3D tower defense game. You run a cartel hideout and stop police, SWAT, helicopters and tanks from stealing your bricks with gunmen, rocket crews, flamethrowers, attack helicopters and hippos. Thirteen maps in different biomes, 80 towers to unlock from card packs with in-game money, 20 waves plus endless, twelve bosses, UFOs, a drug market with changing prices, and a voiced 3D tutorial by Tio Skeeter. Maroon, marigold and hot pink fiesta look. Also known as cartel TD, narco tower defence.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<canvas id="view" aria-label="Battlefield"></canvas>
+<div id="pops" aria-hidden="true"></div>
+
+<main id="hud" hidden>
+  <section id="stats">
+    <div class="row big">
+      <span class="stat cash" title="Cash"><svg viewBox="0 0 24 24"><path d="M2 6h20v12H2z"/><circle cx="12" cy="12" r="3.4" class="cut"/><path class="cut" d="M4 8h2v2H4zM18 14h2v2h-2z"/></svg><b id="cash">$0</b></span>
+      <span class="stat bricks" title="Bricks in the stash"><svg viewBox="0 0 24 24"><path d="M2 8l10-4 10 4v9l-10 4-10-4z"/><path class="cut" d="M11 11.500h2V21h-2z"/><path class="cut" d="M2 8.500l10 3.500 10-3.500v1L12 13 2 9.500z"/></svg><b id="stash">0</b><i id="lost"></i></span>
+    </div>
+    <div class="row" id="heatrow" title="Heat: the more stars, the more police"><span class="lab">Heat</span><span id="stars"></span></div>
+    <div id="market">
+      <div class="row"><span class="lab">Market</span><b id="price">$0</b><svg id="spark" viewBox="0 0 90 26" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div>
+      <div class="row" id="ship"><button data-n="5">Ship 5</button><button data-n="15">Ship 15</button><button data-n="half">Half</button></div>
+    </div>
+  </section>
+  <section id="top">
+    <div id="wave"><b id="wname"></b><span id="wsub"></span></div>
+    <div id="boss" hidden><b></b><div><i></i></div></div>
+    <div id="streak" hidden><b></b><span>streak</span><i></i></div>
+    <div id="feed" role="log" aria-live="polite"></div>
+  </section>
+  <nav id="sys">
+    <button id="speed" title="Game speed (F)">1x</button>
+    <button id="pause" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  </nav>
+  <section id="powers"></section>
+  <section id="panel" hidden></section>
+  <section id="next"><div id="nextinfo"><span id="ntitle"></span><span id="nlist"></span></div><button id="send">Send wave</button></section>
+  <div id="confirm" hidden><span id="warn"></span><button id="ok">Build here</button><button id="no" class="dim">Cancel</button></div>
+  <div id="tip" hidden></div>
+  <section id="bar"></section>
+</main>
+
+<aside id="skeeter" hidden aria-live="polite">
+  <div id="face"></div>
+  <div id="talk"><b>Tío Skeeter</b><p id="line"></p><div class="row"><span id="task"></span><button id="tnext">Next</button><button id="tskip" class="dim">Skip lessons</button></div></div>
+</aside>
+
+<section id="title">
+  <svg id="papel" aria-hidden="true"></svg>
+  <div id="titlebox">
+    <h1>Plomo</h1>
+    <p>You are the jefe. They want your bricks. Load everything.</p>
+    <div id="go">
+      <button id="cont" hidden></button>
+      <button id="learn"><canvas width="180" height="180" id="sface"></canvas><span><b>Learn from Tío Skeeter</b><small>First time? He talks you through it.</small></span></button>
+    </div>
+    <section id="crew"><div id="mini"></div><div class="row"><button id="todeck" class="dim">Choose your builds</button><button id="toshop"><span>Card packs</span> <em id="tpesos"></em></button><button id="totrophies" class="dim">Trophies</button><button id="tofresh" class="dim">Start fresh</button></div></section>
+    <h2>Pick your plaza</h2>
+    <div id="maps"></div>
+    <div id="playrow"><div id="diffs" role="radiogroup" aria-label="Difficulty"></div><button id="play">Defend it</button></div>
+  </div>
+</section>
+
+<section id="deck" class="sheet" hidden><div>
+  <h2>Your builds</h2><p id="dcount"></p>
+  <div id="dgrid"></div>
+  <div id="dinfo" aria-live="polite"></div>
+  <button id="ddone">Done</button>
+</div></section>
+
+<section id="shop" class="sheet" hidden><div>
+  <h2>Card packs</h2>
+  <p>Three cards in each pack, 50 pesos a pack. You have <b id="spesos"></b> pesos.</p>
+  <button id="sbuy"></button><p id="sneed" class="fine"></p>
+  <table id="sodds"></table><p id="srule"></p>
+  <div class="row"><button id="sdeck" class="dim">Choose your builds</button><button id="sdone" class="dim">Back</button></div>
+</div></section>
+
+<section id="trophies" class="sheet" hidden><div>
+  <h2>Trophies</h2><p id="tcount"></p>
+  <ul id="tgrid"></ul>
+  <button id="tdone">Back</button>
+</div></section>
+
+<section id="fresh" class="sheet" hidden><div>
+  <h2>Start fresh</h2>
+  <p>You begin again with the first builds, the starting pesos, no trophies and no records. The progress you have now is put aside, and you can bring it back here.</p>
+  <div class="row"><button id="fyes">Start from zero</button><button id="fno" class="dim">Not now</button></div>
+  <p id="fnote" class="fine" aria-live="polite"></p>
+  <div id="fback" hidden><p>Bring back earlier progress</p><div id="flist"></div></div>
+</div></section>
+
+<section id="roll" hidden aria-live="polite">
+  <div id="rcards"></div><canvas id="rbits" aria-hidden="true"></canvas>
+  <p id="rhint"></p><button id="rskip" class="dim">Show them all</button>
+  <div id="rnext" hidden><p id="rleft"></p><div class="row"><button id="ragain"></button><button id="rdeck" class="dim">Choose your builds</button><button id="rdone" class="dim">Back</button></div></div>
+</section>
+
+<p id="load"><span>Loading the shipment</span><i></i></p>
+
+<section id="menu" class="sheet" hidden><div>
+  <h2>Paused</h2>
+  <label>Effects <input type="range" id="v-sfx" min="0" max="1" step=".05"></label>
+  <label>Music <input type="range" id="v-mus" min="0" max="1" step=".05"></label>
+  <label>Tío Skeeter <input type="range" id="v-voice" min="0" max="1" step=".05"></label>
+  <label>Graphics <select id="gfx"><option value="auto">Automatic</option><option value="2">High</option><option value="1">Medium</option><option value="0">Low</option></select></label>
+  <details><summary>Controls</summary><p id="keys"></p></details>
+  <div class="row"><button id="resume">Back to it</button><button id="photo" class="dim">Photo mode</button><button id="quit" class="dim">Leave the plaza</button></div>
+</div></section>
+
+<section id="end" class="sheet" hidden><div><h2 id="ehead"></h2><p id="etext"></p><dl id="estats"></dl><div class="row"><button id="again"></button><button id="home" class="dim">Main menu</button></div></div></section>
+
+<script src="js/wasm.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="packs/opening.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/trophies.js"></script>
+<script src="js/cheats.js"></script>
+<script src="js/fresh.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
