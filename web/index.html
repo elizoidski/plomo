@@ -65,6 +65,7 @@
       <button id="learn"><canvas width="180" height="180" id="sface"></canvas><span><b>Learn from Tío Skeeter</b><small>First time? He talks you through it.</small></span></button>
     </div>
     <section id="crew"><div id="mini"></div><div class="row"><button id="todeck" class="dim">Choose your builds</button><button id="toshop"><span>Card packs</span> <em id="tpesos"></em></button><button id="totrophies" class="dim">Trophies</button><button id="tofresh" class="dim">Start fresh</button></div></section>
+    <label id="gfxrow">Graphics <select id="gfx2"><option value="auto">Automatic</option><option value="2">High</option><option value="1">Medium</option><option value="0">Low</option><option value="ultra">Ultra low (for slow computers)</option></select></label>
     <h2>Pick your plaza</h2>
     <div id="maps"></div>
     <div id="playrow"><div id="diffs" role="radiogroup" aria-label="Difficulty"></div><button id="play">Defend it</button></div>
@@ -106,14 +107,14 @@
   <div id="rnext" hidden><p id="rleft"></p><div class="row"><button id="ragain"></button><button id="rdeck" class="dim">Choose your builds</button><button id="rdone" class="dim">Back</button></div></div>
 </section>
 
-<p id="load"><span>Loading the shipment</span><i></i></p>
+<p id="load"><span>Loading the shipment</span><i></i><button id="easy" class="dim">Slow computer? Use Ultra low graphics</button></p>
 
 <section id="menu" class="sheet" hidden><div>
   <h2>Paused</h2>
   <label>Effects <input type="range" id="v-sfx" min="0" max="1" step=".05"></label>
   <label>Music <input type="range" id="v-mus" min="0" max="1" step=".05"></label>
   <label>Tío Skeeter <input type="range" id="v-voice" min="0" max="1" step=".05"></label>
-  <label>Graphics <select id="gfx"><option value="auto">Automatic</option><option value="2">High</option><option value="1">Medium</option><option value="0">Low</option></select></label>
+  <label>Graphics <select id="gfx"><option value="auto">Automatic</option><option value="2">High</option><option value="1">Medium</option><option value="0">Low</option><option value="ultra">Ultra low</option></select></label>
   <details><summary>Controls</summary><p id="keys"></p></details>
   <div class="row"><button id="resume">Back to it</button><button id="photo" class="dim">Photo mode</button><button id="quit" class="dim">Leave the plaza</button></div>
 </div></section>

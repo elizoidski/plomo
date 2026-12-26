@@ -8,6 +8,8 @@ A cartel tower defense game. You are the jefe, the police want your bricks, and 
 
 **In your browser: https://elizoidski.github.io/plomo/** No account and no download.
 
+On a cheap Chromebook or an old PC, open **https://elizoidski.github.io/plomo/#ultra** or pick Ultra low under Graphics. It has its own light models and simple drawing, and loads about a quarter as much. Automatic picks it by itself on machines that cannot keep up.
+
 On Windows: run [Plomo.exe](https://github.com/elizoidski/plomo/releases/latest). It has the whole game inside, needs no installation and no internet, and opens a window with Microsoft Edge, which Windows already has. Progress is kept in `%LOCALAPPDATA%\Plomo`.
 
 The website is the `web/` folder, copied to the `gh-pages` branch.
@@ -41,6 +43,7 @@ cd art
 python build.py models   # all models
 python build.py packs    # web/packs
 python opening.py        # the pack animation
+cd .. && npm install --no-save meshoptimizer && node art/lite.mjs   # the light models for Ultra low, after build.py packs
 ```
 
 ## Fonts
