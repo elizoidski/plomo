@@ -6,9 +6,11 @@ A cartel tower defense game. You are the jefe, the police want your bricks, and 
 
 ## Play
 
-Run `Plomo.exe`. It has the whole game inside, needs no installation and no internet, and opens a window with Microsoft Edge, which Windows already has. Progress is kept in `%LOCALAPPDATA%\Plomo`.
+**In your browser: https://elizoidski.github.io/plomo/** No account and no download.
 
-Or open `web/index.html` in a browser.
+On Windows: run [Plomo.exe](https://github.com/elizoidski/plomo/releases/latest). It has the whole game inside, needs no installation and no internet, and opens a window with Microsoft Edge, which Windows already has. Progress is kept in `%LOCALAPPDATA%\Plomo`.
+
+The website is the `web/` folder, copied to the `gh-pages` branch.
 
 ## What is where
 
