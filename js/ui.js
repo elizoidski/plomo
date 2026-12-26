@@ -19,7 +19,14 @@
   } catch (e) { console.error(e); return fail('This browser could not start the game.'); }
   const dec = new TextDecoder(), enc = new TextEncoder(), json = n => JSON.parse(dec.decode(new Uint8Array(W.memory.buffer, W.text_ptr(), n)));
   const say = t => { const b = enc.encode(t), p = W.input(b.length); if (!down) new Uint8Array(W.memory.buffer, p, b.length).set(b); };
-  let ok = false; try { ok = Render.init(canvas, W); } catch (e) { console.error(e); }
+  // Ultra low has its own light models, pictures and shaders, so it is chosen before anything big is loaded.
+  // Automatic picks it for machines that say they are weak, and for those that could not keep up last time.
+  const gpu = () => { try { const g = document.createElement('canvas').getContext('webgl2'), i = g.getExtension('WEBGL_debug_renderer_info'), n = g.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : g.RENDERER); g.getExtension('WEBGL_lose_context')?.loseContext(); return n; } catch { return ''; } };
+  const mem = navigator.deviceMemory || 8, frail = () => mem <= 2 || mem <= 4 && (navigator.hardwareConcurrency || 8) <= 2 || /swiftshader|llvmpipe|softpipe|basic render/i.test(gpu());
+  if (/[#&]ultra/.test(location.hash)) { store.set('gfx', 'ultra'); history.replaceState(null, '', location.pathname + location.search); }
+  let gfx = store.get('gfx', 'auto'), light = gfx === 'ultra' || gfx === 'auto' && (store.get('weak', false) || frail());
+  $('easy').hidden = light; $('easy').onclick = () => { store.set('gfx', 'ultra'); location.replace(location.pathname + location.search); };
+  let ok = false; try { ok = Render.init(canvas, W, light); } catch (e) { console.error(e); }
   if (!ok) return fail('Plomo needs WebGL 2, and this browser does not offer it.');
   const C = json(W.catalog()), seed = () => Math.random() * 1e6 | 0, touch = matchMedia('(pointer: coarse)').matches;
   const money = n => '$' + Math.round(n).toLocaleString('en-US');
@@ -53,7 +60,7 @@
     $('papel').innerHTML = h + `<path d="${Array.from({ length: 3 }, (_, i) => `M${i * 672} 8q336 42 672 0`).join('')}" fill="none" stroke="#f7ead0" stroke-width="2"/>`; }
 
   // ---- state ----
-  let S = null, playing = false, paused = false, speed = 1, last = 0, hudT = 0, build = -1, keys = {}, bark = null, tutStep = -1, seen = {}, time = 0, savedWave = -1, over = false, gfx = store.get('gfx', 'auto'), tier = 2, slow = 0, tierT = 0, ptr = { x: 0, y: 0 };
+  let S = null, playing = false, paused = false, speed = 1, last = 0, hudT = 0, build = -1, keys = {}, bark = null, tutStep = -1, seen = {}, time = 0, savedWave = -1, over = false, tier = 2, res = 0, held = 0, due = false, slow = 0, tierT = 0, ptr = { x: 0, y: 0 };
   Object.assign(Sound.vols, store.get('vols', {}));
 
   // ---- interface that is built once ----
@@ -115,8 +122,11 @@
   };
   function pause(p) { if (!playing || over) return; paused = p; $('menu').hidden = !p; keys = {}; if (p) { $('resume').focus({ preventScroll: true }); Sound.hush(); } }
   for (const k of ['sfx', 'mus', 'voice']) { $('v-' + k).value = Sound.vols[k]; $('v-' + k).oninput = e => { Sound.vols[k] = +e.target.value; Sound.apply(); store.set('vols', Sound.vols); }; }
-  $('gfx').value = gfx; $('gfx').onchange = e => { gfx = e.target.value; store.set('gfx', gfx); setTier(gfx === 'auto' ? 2 : +gfx); };
-  function setTier(t) { tier = t; slow = 0; tierT = 0; Render.set(t > 0 ? 1 : 0, [.6, .8, 1][t], [0, 2, 4][t]); size(); }
+  // Two places to choose the graphics: the main menu and the pause menu.
+  const pick = [$('gfx'), $('gfx2')]; for (const x of pick) { x.value = gfx; x.onchange = () => { gfx = x.value; for (const y of pick) y.value = gfx; store.set('gfx', gfx); store.set('weak', false); setTier(gfx === 'ultra' || gfx === 'auto' && frail() ? -1 : gfx === 'auto' ? 2 : +gfx); }; }
+  // -1 is Ultra low. Going there or back swaps every model and shader, which happens at the next quiet moment.
+  function setTier(t) { tier = t; slow = 0; tierT = 0; res = 0; light = t < 0; due = light !== Render.lite; root.classList.toggle('ultra', light); if (!light) Render.set(t > 0 ? 1 : 0, [.6, .8, 1][t], [0, 2, 4][t]); size(); }
+  function swap() { due = false; const x = Render.gl.getExtension('WEBGL_lose_context'); if (!x) { save(); location.reload(); return; } swapping = x; x.loseContext(); }
 
   // ---- starting and stopping ----
   let photo = false, hand = [], loading = false, at = 0; const lessons = C.towers.map((_, k) => k).filter(k => C.towers[k].tier === 0);
@@ -279,23 +289,25 @@
   addEventListener('pagehide', save);
 
   // ---- frame ----
-  function size() { let d = Math.min(devicePixelRatio || 1, 2); const px = innerWidth * innerHeight * d * d, most = small ? 3e6 : 8.4e6; if (px > most) d *= Math.sqrt(most / px); const w = Math.max(1, Math.round(innerWidth * d)), h = Math.max(1, Math.round(innerHeight * d)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; fit(); } }
+  // Ultra low draws fewer pixels and stretches them over the window. The buttons and texts stay sharp. `res` counts how often it had to go lower.
+  let shape = '';
+  function size() { let d = light ? .75 * [1, .8, .64, .5][res] : Math.min(devicePixelRatio || 1, 2); const px = innerWidth * innerHeight * d * d, most = light ? 7.5e5 * [1, .64, .41, .25][res] : small ? 3e6 : 8.4e6; if (px > most) d *= Math.sqrt(most / px); const w = Math.max(1, Math.round(innerWidth * d)), h = Math.max(1, Math.round(innerHeight * d)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; const f = innerWidth + 'x' + innerHeight; if (f !== shape) { shape = f; fit(); } } }
   // Frame the whole build area whatever the shape of the window.
   function fit() { if (!playing) return; W.cam_look(0, 1, Math.max(30, Math.min(62, 52 * Math.max(1, 1.45 / (innerWidth / innerHeight))))); W.cam_shift(innerWidth <= 760 ? -.02 : .06); }
   addEventListener('resize', size);
   // ---- when something breaks ----
   // The graphics card can drop everything at any time: another program, a driver update, a laptop waking up. The game waits and builds it all again.
-  let dead = false, lost = 0, giveUp;
+  let dead = false, lost = 0, giveUp, swapping = null;
   canvas.addEventListener('webglcontextlost', e => {
-    e.preventDefault(); lost++; dead = true; save(); Sound.hush(); keys = {}; $('load').className = ''; $('load').firstChild.textContent = 'Getting the picture back'; progress(.2); $('load').hidden = false;
+    e.preventDefault(); const x = swapping; swapping = null; if (x) setTimeout(() => x.restoreContext(), 60); else lost++; dead = true; save(); Sound.hush(); keys = {}; $('load').className = ''; $('load').firstChild.textContent = x ? 'Changing the graphics' : 'Getting the picture back'; $('easy').hidden = light; progress(.2); $('load').hidden = false;
     clearTimeout(giveUp); giveUp = setTimeout(() => stuck('The graphics card did not come back.'), 12000);
   });
   canvas.addEventListener('webglcontextrestored', async () => {
     clearTimeout(giveUp);
     try {
       // Twice in one sitting means it is too much for this machine, so it gets an easier picture.
-      if (lost > 1 && tier > 0) { setTier(tier - 1); gfx = gfx === 'auto' ? 'auto' : String(tier); }
-      Render.reset(); if (!Render.init(canvas, W)) throw Error('no context'); progress(.4); await Render.core(C.models, small); progress(.8); const id = playing && S ? S.map : at; if (!await Render.map(id, C.maps[id].ground, small)) throw Error('no map'); Render.setMap();
+      if (lost > 1 && tier >= 0) { setTier(tier - 1); if (gfx !== 'auto') for (const y of pick) y.value = gfx = light ? 'ultra' : String(tier); else if (light) store.set('weak', true); lost = 1; }
+      Render.reset(); due = false; if (!Render.init(canvas, W, light)) throw Error('no context'); progress(.4); await Render.core(C.models, small); progress(.8); const id = playing && S ? S.map : at; if (!await Render.map(id, C.maps[id].ground, small)) throw Error('no map'); Render.setMap();
       $('load').hidden = true; dead = false; last = performance.now(); if (playing && !over && !Cd.busy) pause(true); if (live) requestAnimationFrame(loop);
     } catch (e) { console.error(e); if (!Render.gone) stuck('The picture could not be put back together.'); }
   });
@@ -313,20 +325,25 @@
   };
   let bad = 0;
   function step(dt) {
+    if (due && !loading && !mending && !Cd.busy) return swap();
     time += dt; if (Cd.busy) { Cd.frame(dt); return; }
     if (playing && (!paused || photo)) { const x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), z = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0), r = (keys.e ? 1 : 0) - (keys.q ? 1 : 0); if (x || z || r) W.cam_keys(x, z, r, dt); }
     W.frame(dt, paused || over && !$('end').hidden ? 0 : playing ? speed : 1, innerWidth, innerHeight); events();
-    if (playing && (hudT -= dt) <= 0) { hudT = .12; hud(); }
+    if (playing && (hudT -= dt) <= 0) { hudT = light ? .2 : .12; hud(); }
     Render.draw(canvas.width, canvas.height);
     const f = $('skeeter'); if (!f.hidden && !paused) { const r = $('face').getBoundingClientRect(), d = canvas.width / innerWidth; if (r.width > 4) { W.skeeter(time, Sound.talk(), r.width / r.height); Render.studio(Math.round(r.left * d), Math.round((innerHeight - r.bottom) * d), Math.round(r.width * d), Math.round(r.height * d), [.86, .34, .2]); } }
   }
   function loop(now) {
     if (dead) return; requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw <= 0 || down || mending) return;
+    // Behind a menu, Ultra low redraws the field only 20 times a second, which leaves the machine free for the menu.
+    held += raw; const idle = light && (!playing || paused) && !photo && !Cd.busy; if (idle && held < .048) return; const dt = Math.min(held, .1); held = 0;
     // One bad frame is skipped. A lot of them in a row means the state is broken.
-    try { step(Math.min(raw, .1)); bad = 0; } catch (e) { if (bad++ < 3) console.error(e); if (bad === 40) { down = true; rescue(e); } }
-    if (gfx === 'auto' && raw < .5) { tierT += raw; slow = slow * .97 + raw * .03; if (tierT > 2.5 && slow > .026 && tier > 0) setTier(tier - 1); }
+    try { step(dt); bad = 0; } catch (e) { if (bad++ < 3) console.error(e); if (bad === 40) { down = true; rescue(e); } }
+    if (idle || raw > 2 || due || dead) return; tierT += raw; slow = slow * .97 + raw * .03;
+    if (light) { if (tierT > 3 && slow > .036 && res < 3) { res++; slow = tierT = 0; size(); } }
+    else if (gfx === 'auto' && (tier > 0 ? tierT > 2.5 && slow > .026 : tierT > 4 && slow > .036)) { if (!tier) { store.set('weak', true); if (playing) feed(1, 'Switching to Ultra low graphics so the game runs smoothly.'); } setTier(tier - 1); }
   }
-  setTier(gfx === 'auto' ? (small ? 1 : 2) : +gfx); size(); progress(.9); await home(true); $('load').hidden = true;
+  setTier(light ? -1 : gfx === 'auto' ? (small ? 1 : 2) : +gfx); size(); progress(.9); await home(true); $('load').hidden = true;
   let live = false;
   window.__plomo = { W, step, stop() { dead = true; }, resume, Ch, get down() { return down; }, get tier() { return tier; }, get S() { return S; }, hud, begin, Cd, C, Render, visit };
   if (!/[#&]still/.test(location.hash)) { live = true; requestAnimationFrame(t => { last = t; loop(t); }); }

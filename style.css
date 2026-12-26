@@ -86,6 +86,10 @@ h1{font-size:clamp(84px,14vw,168px);text-transform:uppercase;color:var(--gold);l
 summary{min-height:44px;line-height:44px;cursor:pointer}.sheet .row{flex-wrap:wrap}.sheet .row button{flex:1}
 #estats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}#estats dt{color:var(--dim)}#estats dd{margin:0;font:400 28px/1.1 Anton,Impact,sans-serif}#estats div{display:flex;flex-direction:column}
 #load i{display:block;width:min(320px,70vw);height:10px;background:var(--wine3);border-radius:3px;overflow:hidden}#load i::before{content:"";display:block;height:100%;width:100%;background:var(--gold);transform-origin:0 0;transform:scaleX(var(--p,0));transition:transform .3s}#load.failed i{display:none}
+#easy{font:600 18px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;animation:late .3s 3s both}#load.failed #easy{animation:none}@keyframes late{from{opacity:0;visibility:hidden}}
+#gfxrow{display:flex;align-items:center;gap:12px;font-size:19px}#gfxrow select{background:var(--wine3);border:0;border-radius:5px;height:44px;padding:0 10px;font-size:17px;flex:1;min-width:0;max-width:300px}
+/* Ultra low: nothing on the page moves or fades by itself, so the browser has less to redraw. */
+.ultra .hint{animation:none!important;outline:3px solid var(--pink)}.ultra .face,.ultra #feed p,.ultra.see-fever #view{animation:none!important}.ultra button{transition:none}
 #crew{background:var(--wine2);border-radius:7px;padding:10px;display:grid;gap:10px}#mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}#mini canvas{width:100%;aspect-ratio:1;background:var(--wine3);border-radius:4px;border-bottom:3px solid var(--c)}
 #crew .row button{flex:1}#toshop em{font-style:normal;font-weight:700}#toshop.ready{background:var(--pink);box-shadow:0 3px 0 #8c1238}
 #deck>div{width:min(980px,100%);max-height:calc(100dvh - 32px);grid-template-rows:auto auto minmax(0,1fr) auto auto}#deck p{color:var(--dim)}
