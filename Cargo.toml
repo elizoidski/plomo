@@ -1,0 +1,15 @@
+[package]
+name = "plomo"
+version = "1.0.0"
+edition = "2021"
+description = "PLOMO: a cartel tower defense game. Simulation, models, map baking and camera in dependency-free Rust, compiled to WebAssembly."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

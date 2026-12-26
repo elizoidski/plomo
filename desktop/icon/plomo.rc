@@ -1,0 +1,8 @@
+1 ICON "plomo.ico"
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+{
+  BLOCK "StringFileInfo" { BLOCK "040904B0" { VALUE "FileDescription", "Plomo" VALUE "ProductName", "Plomo" VALUE "FileVersion", "1.0.0" VALUE "OriginalFilename", "Plomo.exe" } }
+  BLOCK "VarFileInfo" { VALUE "Translation", 0x409, 1200 }
+}

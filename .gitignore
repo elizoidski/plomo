@@ -1,0 +1,5 @@
+target/
+__pycache__/
+*.blend1
+art/cache.pkl
+/Plomo.exe
